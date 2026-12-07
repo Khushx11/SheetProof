@@ -16,7 +16,7 @@ Formerly Handwritten Inventory Sheet Digitiser.
 
 <img src="docs/demo/preview.png" width="920" alt="SheetProof stocktake session verification desk showing a source sheet, paired SKU and quantity crops, exception queue and row editor.">
 
-*Every recognised value stays linked to the cell it came from.*
+*Every recognised value stays linked to the cell it came from. [Current offline review desk](docs/demo/current-review.png).*
 
 ## At a glance
 
@@ -30,7 +30,7 @@ Formerly Handwritten Inventory Sheet Digitiser.
 | Output | Sheet CSV or JSON, session CSV and a printable review record |
 | Storage | SQLite review history and local scan files. Session register stored in the browser. |
 | Server | Loopback only. Conservative desk on port 8013 and offline baseline on port 8010. |
-| Verification | 21 Python tests and a Chromium workflow |
+| Verification | 25 Python tests and a Chromium workflow. [Verification details](docs/final-status.md) |
 
 ## What the desk does
 
@@ -47,7 +47,7 @@ A blank cell, a zero count and an unreadable mark remain separate states.
 
 ## Demo
 
-[Watch the 66-second captioned walkthrough](https://raw.githubusercontent.com/Khushx11/HandwrittenInventoryDigitiser/main/docs/demo/walkthrough.mp4). Load two sheets, inspect a flagged row, correct a count, confirm a repeated SKU represents distinct stock and export the approved session records.
+[Watch the 66-second captioned walkthrough](https://raw.githubusercontent.com/Khushx11/SheetProof/main/docs/demo/walkthrough.mp4). Load two sheets, inspect a flagged row, correct a count, confirm a repeated SKU represents distinct stock and export the approved session records.
 
 <table>
 <tr>
@@ -62,7 +62,7 @@ A blank cell, a zero count and an unreadable mark remain separate states.
 *Sheet reconciliation and session readiness are shown separately.*
 
 - Selecting a row outlines the two cells on the aligned page and places both crops above it.
-- When the models disagree, the editor displays both readings and leaves the disputed field empty.
+- When the models disagree, the editor displays both readings and leaves the disputed field empty. Touching-digit SKU suggestions surface in the queue and require verification from the crop.
 - The mobile editor keeps the crops above the fields. Export filenames carry the sheet or session state.
 
 ## Run locally
@@ -162,7 +162,7 @@ Higher review rates can reduce residual error at the cost of more manual work. T
 | Severe blur | 47.2% | 55.6% |
 | Crowded digits before suggestions | 25.0% | 25.0% |
 
-The stress table compares **two MLPs**. The 52.8% result in the summary comes from the original recogniser. The touching-digit count measures review suggestions, with four incorrect proposals among the 42. [Stress protocol](docs/difficult-scans.md) · [Touching digits](docs/touching-digits-and-real-photos.md) · [Separate procedural-ink evaluation](docs/evaluation.md)
+The stress table compares **two MLPs**. The 52.8% result in the summary comes from the original recogniser. The touching-digit count measures review suggestions. Four of 42 proposed SKUs were wrong. On the 72 crowded composite rows, substituting all proposals would have increased exact rows from 18 to 48. That is a replay using known references, so it measures proposal potential rather than reviewer accuracy. [Stress protocol](docs/difficult-scans.md) · [Touching digits](docs/touching-digits-and-real-photos.md) · [Separate procedural-ink evaluation](docs/evaluation.md)
 
 ## Verified and open
 
