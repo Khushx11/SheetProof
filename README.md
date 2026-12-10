@@ -1,5 +1,9 @@
 # SheetProof
 
+<!-- hosted-project-site -->
+[Open the hosted project preview](https://khushx11.github.io/SheetProof/) · GitHub Pages
+<!-- /hosted-project-site -->
+
 **Source-linked review for handwritten stocktakes.**
 
 Turn a stack of photographed stocktake sheets into reviewed inventory records. Check each SKU and count against its source crop, resolve repeated counts, reconcile printed totals and export only approved records.
