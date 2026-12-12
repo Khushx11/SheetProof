@@ -1,0 +1,120 @@
+--- a/inventory/web/app.js
++++ b/inventory/web/app.js
+@@ -1,3 +1,40 @@
++const scans=new Map();
++async function hosted(path, options){
++ const store=await caches.open('sheetproof-v1');
++ const data=options?JSON.parse(options.body):{};
++ const read=async id=>{
++   const saved=await store.match(base(id));
++   if(!saved)return null;
++   const {item,images}=await saved.json();
++   scans.set(id,images);
++   return item;
++ };
++ if(path==='/api/session-snapshot')return Response.json(await Promise.all(data.sheets.map(read)));
++ const [,id,action]=path.match(/^\/api\/sheets\/([a-f0-9]{32})(?:\/(\w+))?/)||[];
++ if(!id && path!=='/api/sheets')return fetch(path,options);
++ const run=async()=>{
++  let images;
++  if(id){
++   const item=await read(id);
++   if(!item)return Response.json({error:'Sheet missing from browser storage.'},{status:404});
++   if(!action)return Response.json(item);
++   images=scans.get(id);
++   options={method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({report:item.report,change:data})};
++  }
++  const res=await fetch(path,options);
++  if(!res.ok || (id && action!=='review'))return res;
++  const item=await res.json();
++  if(id) item.scan_bytes=(await read(id)).scan_bytes;
++  if(!id){
++   images={aligned:'data:image/png;base64,'+item.aligned,original:'data:image/'+(data.image.startsWith('/9j')?'jpeg':data.image.startsWith('UklG')?'webp':'png')+';base64,'+data.image};
++   delete item.aligned;
++  }
++  await store.put(base(item.sheet),Response.json({item,images}));
++  scans.set(item.sheet,images);
++  return Response.json(item);
++ };
++ return id && navigator.locks?navigator.locks.request('sheet-'+id,run):run();
++}
+ const $ = id => document.getElementById(id);
+ const node = (tag, text = '', className = '') => Object.assign(document.createElement(tag), {textContent: text, className});
+ const sessionKey = 'stocktake-desk-v1';
+@@ -133,9 +170,9 @@
+ });
+ 
+ async function api(path, options) {
+-  const response = await fetch(path, options);
++  const response = await hosted(path, options);
+   const content = await response.json();
+-  if (!response.ok) throw new Error(content.error || 'The local request failed.');
++  if (!response.ok) throw new Error(content.error || 'The hosted request failed.');
+   return content;
+ }
+ const post = (path, data) => api(path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)});
+@@ -275,7 +312,7 @@
+   $('session-report').disabled = $('print-report').disabled = !count || sessionExportBusy();
+   const scanSizes = session.sheets.map(entry => overviewReport(entry.id)?.scan_bytes);
+   const scanMB = scanSizes.reduce((total, size) => total + (size ?? 0), 0) / 1_000_000;
+-  $('storage-summary').textContent = `Local storage · ${count} sheets · ${scanMB.toFixed(2)} MB of scan images${scanSizes.some(size => size == null) ? ' (known sizes)' : ''}`;
++  $('storage-summary').textContent = `Browser storage · ${count} sheets · ${scanMB.toFixed(2)} MB of scan images${scanSizes.some(size => size == null) ? ' (known sizes)' : ''}`;
+   $('remove-sheet').disabled = !session.active || importing || restoring || pending.size > 0;
+   $('review-unresolved').disabled = !stats.unresolved.length;
+   $('review-duplicate').disabled = sessionExportBusy();
+@@ -859,7 +896,7 @@
+   const result = current();
+   if (!result) { imageGeneration++; alignedImage = null; alignedSheet = null; return; }
+   const id = result.sheet;
+-  const source = base(id) + (isOriginal ? '/original' : '/image');
++  const source = isOriginal ? scans.get(id).original : scans.get(id).aligned;
+   $('aligned').setAttribute('aria-pressed', String(!isOriginal));
+   $('original').setAttribute('aria-pressed', String(isOriginal));
+   $('original-note').hidden = !isOriginal;
+@@ -869,7 +906,7 @@
+     alignedImage = null;
+     const image = new Image();
+     image.onload = () => { if (generation === imageGeneration) { alignedImage = image; drawSources(); } };
+-    image.src = base(id) + '/image';
++    image.src = scans.get(id).aligned;
+     $('source-content').classList.remove('sheet-enter');
+     requestAnimationFrame(() => $('source-content').classList.add('sheet-enter'));
+   }
+@@ -1025,7 +1062,7 @@
+       url += '&confirm_revision=' + revision;
+     }
+     try {
+-      const response = await fetch(url);
++      const response = await hosted(url);
+       if (!response.ok) throw new Error((await response.json()).error);
+       // A navigation during a request should never download a file for the previous sheet.
+       if (!stillCurrent()) return;
+--- a/inventory/web/index.html
++++ b/inventory/web/index.html
+@@ -15,7 +15,7 @@
+     <span id="sheet-revision" class="chip mono" hidden></span>
+     <span id="session-progress" class="command-progress"></span>
+     <span id="command-model" class="command-model mono"></span>
+-    <span class="local-chip">Local only</span>
++    <span class="local-chip">Hosted demo</span>
+     <button id="rail-toggle" class="quiet" type="button" aria-controls="session-rail" aria-expanded="false">Sheets</button>
+     <button id="inspector-toggle" class="quiet" type="button" aria-controls="review-inspector" aria-expanded="false">Review</button>
+     <button id="help-button" class="quiet" type="button">Help</button>
+@@ -36,7 +36,7 @@
+       <select id="session-register" aria-label="Open saved session" hidden></select>
+       <section class="rail-section" aria-label="Import stocktake sheet">
+         <h2>Add sheets</h2><p class="quiet-note">Best with a flat, evenly lit sheet.</p>
+-        <form id="upload">
++        <p class="quiet-note">Try a sample below. Use fictional data only. The server processes scans and edits temporarily. This browser saves your work until you clear site data. Export before leaving.</p><form id="upload">
+           <label for="file">Stocktake image</label><input type="file" id="file" multiple accept="image/png,image/jpeg,image/webp">
+           <button id="capture" type="button">Capture with phone</button>
+           <input type="file" id="camera" accept="image/png,image/jpeg,image/webp" capture="environment" hidden>
+@@ -68,7 +68,7 @@
+       <p id="revision-notice" class="warning" role="status" hidden></p><button id="refresh-revision" type="button" hidden>Reload latest revision</button>
+       <div id="empty" class="empty">
+         <span aria-hidden="true" class="empty-grid"></span><span class="eyebrow">Stocktake verification</span>
+-        <h2>Proof every count before it leaves the sheet.</h2><p>A local review workspace for handwritten stocktake sheets.</p>
++        <h2>Proof every count before it leaves the sheet.</h2><p>A review workspace for handwritten stocktake sheets.</p>
+         <div class="actions"><button id="empty-import" class="primary" type="button">Open the workspace</button><a class="button" href="https://github.com/Khushx11/SheetProof#evaluation">See the benchmark</a></div>
+       </div>
+       <div id="recovery" class="warning" hidden><strong>Extraction failed</strong><p id="recovery-detail"></p><p>Check the corners, flatten the page or retry with a sharper scan.</p><button id="recover-import" type="button">Return to import</button></div>
