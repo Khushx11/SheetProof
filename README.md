@@ -1,7 +1,7 @@
 # SheetProof
 
 <!-- hosted-project-site -->
-[Open the hosted project preview](https://khushx11.github.io/SheetProof/) · GitHub Pages
+[Open the hosted project preview](https://khushx11-sheet-proof.vercel.app/) · Vercel
 <!-- /hosted-project-site -->
 
 **Source-linked review for handwritten stocktakes.**
