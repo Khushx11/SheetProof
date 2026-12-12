@@ -1,7 +1,9 @@
 # SheetProof
 
 <!-- hosted-project-site -->
-[Open the hosted project preview](https://khushx11-sheet-proof.vercel.app/) · Vercel
+[Open SheetProof](https://khushx11-sheet-proof.vercel.app/) · [Vercel build](hosting/README.md)
+
+Try **Load labelled example** to review a sample. Use fictional data only. The hosted app processes scans temporarily on the server and saves reviews in this browser. Export before clearing site data.
 <!-- /hosted-project-site -->
 
 **Source-linked review for handwritten stocktakes.**
