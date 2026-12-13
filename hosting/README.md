@@ -1,6 +1,6 @@
 # Vercel build
 
-From the repository root, run `sh hosting/stage.sh` and deploy the printed directory as a FastAPI project. The patch keeps browser persistence separate from the desktop SQLite workflow. No database credentials are needed.
+Deploy the repository root with the FastAPI preset. To reproduce a standalone build, run `sh hosting/stage.sh` and deploy the printed directory as a FastAPI project. The patch keeps browser persistence separate from the desktop SQLite workflow. No database credentials are needed.
 
 Use fictional sheets only. Each request uses a temporary directory. Browser Cache Storage retains scans and reviews, and local storage tracks session metadata. Export before clearing site data. This demo trusts browser-provided reports and is unsuitable for authoritative inventory records.
 

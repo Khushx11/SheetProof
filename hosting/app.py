@@ -68,6 +68,13 @@ async def route(request:Request):
         return await run_in_threadpool(smoke_check)
     body=bytearray()
     if request.method=="GET":
+        if path in ("/", "/app.js"):
+            from pathlib import Path
+            asset = Path(__file__).parent / "web" / ASSETS[path][0]
+            if asset.is_file():
+                return Response(asset.read_bytes(), media_type=ASSETS[path][1],
+                    headers={"Cache-Control":"no-store","X-Content-Type-Options":"nosniff",
+                             "Content-Security-Policy":"default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'"})
         if path not in ASSETS and not path.startswith("/api/example"):
             return error("Open the workspace first.")
     else:
@@ -82,7 +89,11 @@ async def route(request:Request):
                 return error("Use an image smaller than 2.7 MB.")
         if not body: return error("Missing request.")
     try:
-        return await run_in_threadpool(dispatch,path+("?"+request.url.query if request.url.query else ""),bytes(body))
+        # Only downloads consume query parameters. Asset paths must be stable
+        # when a shared URL includes campaign tags or Vercel preview tokens.
+        if path.endswith(("/csv", "/json")) and request.url.query:
+            path += "?" + request.url.query
+        return await run_in_threadpool(dispatch,path,bytes(body))
     except (ValueError,KeyError,AttributeError,TypeError,IndexError,OSError):
         return error("Check the scan or reopen the example.")
 
